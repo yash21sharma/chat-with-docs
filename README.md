@@ -23,7 +23,7 @@ Open http://localhost:3000, create an account, and upload a document. When the d
 
 ### Try it online (no Docker)
 
-Live demo: **URL_PENDING** (free hosting, see the notes below).
+Live demo: **https://chat-with-docs-fqs3.onrender.com** (free hosting, see the notes below).
 
 - The first visit after 15 idle minutes takes about a minute while the server wakes up.
 - Processing is slow on the free server's tenth of a CPU: about 1.5 minutes for a 7-page document, and much longer for a 100-page one. Start with a small file.
