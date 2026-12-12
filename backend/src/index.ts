@@ -19,7 +19,9 @@ async function main() {
   if (!llmConfigured()) console.warn(`WARNING: no API key for LLM provider "${config.llmProvider}"; chat answers will fail until it is set.`);
   await warmUp();
   await resumePending();
-  createApp().listen(config.port, () => console.log(`API listening on :${config.port}`));
+  // HOST lets the single-container deploy keep the API on localhost; default is all interfaces.
+  const host = process.env.HOST ?? "0.0.0.0";
+  createApp().listen(config.port, host, () => console.log(`API listening on ${host}:${config.port}`));
 }
 
 main().catch((err) => {

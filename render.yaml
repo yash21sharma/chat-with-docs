@@ -1,0 +1,21 @@
+# Render Blueprint: one free web service running the root Dockerfile (web + API in one container).
+# The database is external (Neon free Postgres with pgvector), because Render's free Postgres
+# is deleted 30 days after creation. See "Deploy to a public URL" in README.md.
+services:
+  - type: web
+    name: chat-with-docs
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false # paste the Neon connection string when Render asks
+      - key: GEMINI_API_KEY
+        sync: false # paste your key when Render asks; it stays a Render secret, never in git
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: JWT_SECRET
+        generateValue: true # stable across restarts, so users stay signed in after a spin-down

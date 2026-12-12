@@ -21,6 +21,27 @@ Open http://localhost:3000, create an account, and upload a document. When the d
 - To use Claude instead of Gemini, set `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` in `.env`.
 - Data is stored in two Docker volumes, `pgdata` and `appdata`. To wipe everything, run `docker compose down -v`.
 
+### Try it online (no Docker)
+
+Live demo: **URL_PENDING** (free hosting, see the notes below).
+
+- The first visit after 15 idle minutes takes about a minute while the server wakes up.
+- Processing is slow on the free server's tenth of a CPU: about 1.5 minutes for a 7-page document, and much longer for a 100-page one. Start with a small file.
+- Every question asked on the public link uses the owner's free Gemini quota. When the daily or per-minute limit is hit, chat says so until the quota resets.
+- Uploaded files are kept only until the server restarts. Search and chat keep working because the text and embeddings are in the database, but "open original file" stops working for older uploads.
+
+### Deploy to a public URL
+
+The live demo runs on two free services: **Render** runs the app and **Neon** runs Postgres with pgvector. No card is needed for either.
+
+`Dockerfile` and `deploy/start.mjs` (at the repo root) build one container that runs the web server on Render's `$PORT` and the API on localhost inside it, so there is one cold start and the API is never public. `render.yaml` is a Render Blueprint for it. `docker-compose.yml` is still the way to run locally.
+
+1. **Database.** Sign up at https://neon.com, create a project (any region near Render's Oregon or Frankfurt), and copy the connection string from **Connect**. It looks like `postgresql://user:pass@ep-....neon.tech/neondb?sslmode=require`. The app creates the `vector` extension and its tables on first boot.
+2. **App.** Sign up at https://render.com with GitHub, choose **New > Blueprint**, pick this repository, and paste the two values Render asks for: `DATABASE_URL` (the Neon string) and `GEMINI_API_KEY`. Render generates `JWT_SECRET` itself. Both values stay Render secrets and never go into git.
+3. Wait for the first build (about 5 to 10 minutes), then open the `https://chat-with-docs-....onrender.com` URL Render shows.
+
+Why these hosts: the embedding model needs about 370 MB of RAM, which fits Render's 512 MB free instance (measured with the same limits in Docker). Render's own free Postgres is deleted after 30 days, while Neon's free tier (1 GB, scales to zero) does not expire. Render's paid Starter instance ($7/month) removes the spin-down and has 5 times the CPU.
+
 ### Developing without Docker
 
 ```bash
@@ -126,7 +147,7 @@ Other choices:
 3. **Privacy relies on application code.** Isolation is enforced in every SQL query and covered by tests, but one forgotten `user_id` filter in a future feature would leak data. Before launch I'd add Postgres row-level security as a second layer. Separately, document text is sent to the LLM vendor at question time, and that has to be in the privacy policy. On Gemini's free tier, Google may use the data to improve its products, so a paid tier or another provider is needed for real customer documents.
 4. **Prompt injection from third-party documents.** The fencing and instructions reduce it, but no prompt fully prevents a malicious document from steering an answer. The impact is limited because the model has no tools and can only write text that the UI renders without links, but a subtly falsified answer is still possible.
 5. **Scale and operations.** The in-process ingestion queue, embedding on the API's CPU, and files on a local volume are all single-node. A large upload slows chat for everyone on that instance. The path forward is a separate worker with a real queue, object storage (S3) with encryption, and backups that respect deletion (backups currently can't "forget" a deleted document until they expire).
-6. **Free-tier limits.** Gemini's free-tier rate limits will throttle real use with several users. That's fine for evaluation, not for production.
+6. **Free-tier limits.** Gemini's free-tier rate limits will throttle real use with several users, and the public demo spends the owner's quota. The free Render instance sleeps when idle, has a tenth of a CPU, and loses uploaded files on restart. That's fine for evaluation, not for production.
 
 ---
 
