@@ -2,6 +2,12 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+// Local runs (`npm run dev`) read the repo-root .env, or backend/.env. Real environment variables
+// win, and tests use their own settings from vitest.config.ts.
+if (!process.env.VITEST) {
+  for (const file of ["../.env", ".env"]) if (fs.existsSync(file)) process.loadEnvFile(file);
+}
+
 function required(name: string, fallback?: string): string {
   const v = process.env[name] ?? fallback;
   if (!v) throw new Error(`Missing required environment variable ${name}`);
@@ -10,7 +16,7 @@ function required(name: string, fallback?: string): string {
 
 /**
  * Session-signing secret. Use JWT_SECRET if set; otherwise generate one on first boot and keep
- * it in the data volume, so `docker compose up` works with no setup and sessions survive restarts.
+ * it in the data directory, so a fresh install works with no setup and sessions survive restarts.
  */
 function loadJwtSecret(): string {
   const fromEnv = process.env.JWT_SECRET;
