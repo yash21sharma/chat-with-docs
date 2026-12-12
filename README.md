@@ -26,7 +26,7 @@ Open http://localhost:3000, create an account, and upload a document. When the d
 Live demo: **https://chat-with-docs-fqs3.onrender.com** (free hosting, see the notes below).
 
 - The first visit after 15 idle minutes takes about a minute while the server wakes up.
-- Processing is slow on the free server's tenth of a CPU: about 1.5 minutes for a 7-page document, and much longer for a 100-page one. Start with a small file.
+- Processing is slower on the free server's tenth of a CPU: about 15 seconds for a 9-page PDF, and a few minutes for a 100-page one.
 - Every question asked on the public link uses the owner's free Gemini quota. When the daily or per-minute limit is hit, chat says so until the quota resets.
 - Uploaded files are kept only until the server restarts. Search and chat keep working because the text and embeddings are in the database, but "open original file" stops working for older uploads.
 
@@ -40,7 +40,7 @@ The live demo runs on two free services: **Render** runs the app and **Neon** ru
 2. **App.** Sign up at https://render.com with GitHub, choose **New > Blueprint**, pick this repository, and paste the two values Render asks for: `DATABASE_URL` (the Neon string) and `GEMINI_API_KEY`. Render generates `JWT_SECRET` itself. Both values stay Render secrets and never go into git.
 3. Wait for the first build (about 5 to 10 minutes), then open the `https://chat-with-docs-....onrender.com` URL Render shows.
 
-Why these hosts: the embedding model needs about 370 MB of RAM, which fits Render's 512 MB free instance (measured with the same limits in Docker). Render's own free Postgres is deleted after 30 days, while Neon's free tier (1 GB, scales to zero) does not expire. Render's paid Starter instance ($7/month) removes the spin-down and has 5 times the CPU.
+Why these hosts: the app peaks at about 250 MB of RAM while processing, which fits Render's 512 MB free instance (measured with the same limits in Docker). Render's own free Postgres is deleted after 30 days, while Neon's free tier (1 GB, scales to zero) does not expire. Render's paid Starter instance ($7/month) removes the spin-down and has 5 times the CPU.
 
 ### Developing without Docker
 
