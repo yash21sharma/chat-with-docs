@@ -40,7 +40,7 @@ export const config = {
   /** "gemini" (default, has a free tier) or "anthropic". */
   llmProvider: (process.env.LLM_PROVIDER ?? "gemini").toLowerCase() as "gemini" | "anthropic",
   geminiApiKey: process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY ?? "",
-  geminiModel: process.env.GEMINI_MODEL ?? "gemini-flash-latest",
+  geminiModel: process.env.GEMINI_MODEL ?? "gemini-3.5-flash",
   anthropicModel: process.env.ANTHROPIC_MODEL ?? "claude-opus-5-5",
   embeddingModel: process.env.EMBEDDING_MODEL ?? "Xenova/bge-small-en-v1.5",
   embeddingDim: 384,
