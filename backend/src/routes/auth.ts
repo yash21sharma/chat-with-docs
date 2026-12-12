@@ -1,6 +1,6 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { pool } from "../db/pool.js";
 import { clearSession, issueSession, requireAuth, userIdOf, type AuthedRequest } from "../auth.js";
