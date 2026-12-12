@@ -26,3 +26,8 @@ export function getLlm(): LlmProvider {
 export function llmConfigured(): boolean {
   return config.llmProvider === "anthropic" ? !!process.env.ANTHROPIC_API_KEY : !!config.geminiApiKey;
 }
+
+/** Tests swap in a scripted provider so the chat pipeline can be exercised without a network call. */
+export function setLlmForTests(p: LlmProvider | null): void {
+  provider = p;
+}

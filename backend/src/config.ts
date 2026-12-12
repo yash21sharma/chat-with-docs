@@ -1,3 +1,5 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
 import path from "node:path";
 
 function required(name: string, fallback?: string): string {
@@ -6,10 +8,27 @@ function required(name: string, fallback?: string): string {
   return v;
 }
 
-const jwtSecret = required("JWT_SECRET", process.env.NODE_ENV === "production" ? undefined : "dev-only-secret");
-if (process.env.NODE_ENV === "production" && (jwtSecret.length < 32 || jwtSecret.startsWith("change-me"))) {
-  throw new Error("JWT_SECRET must be a random string of at least 32 characters in production");
+/**
+ * Session-signing secret. Use JWT_SECRET if set; otherwise generate one on first boot and keep
+ * it in the data volume, so `docker compose up` works with no setup and sessions survive restarts.
+ */
+function loadJwtSecret(): string {
+  const fromEnv = process.env.JWT_SECRET;
+  if (fromEnv && !fromEnv.startsWith("change-me")) {
+    if (fromEnv.length < 32 && process.env.NODE_ENV === "production") throw new Error("JWT_SECRET must be at least 32 characters");
+    return fromEnv;
+  }
+  const file = path.resolve(process.env.DATA_DIR ?? "./data", "jwt-secret");
+  try {
+    return fs.readFileSync(file, "utf8").trim();
+  } catch {
+    const secret = crypto.randomBytes(48).toString("hex");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, secret, { mode: 0o600 });
+    return secret;
+  }
 }
+const jwtSecret = loadJwtSecret();
 
 export const config = {
   port: Number(process.env.PORT ?? 4000),
