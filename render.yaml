@@ -1,6 +1,6 @@
 # Render Blueprint: one free web service running the root Dockerfile (web + API in one container).
 # The database is external (Neon free Postgres with pgvector), because Render's free Postgres
-# is deleted 30 days after creation. See "Deploy to a public URL" in README.md.
+# is deleted 30 days after creation. See "Deploying your own copy" in README.md.
 services:
   - type: web
     name: chat-with-docs
