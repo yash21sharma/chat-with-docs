@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { migrate } from "../src/db/migrate.js";
 import { pool } from "../src/db/pool.js";
-import { idle } from "../src/ingest/worker.js";
+import { idle, resumePending } from "../src/ingest/worker.js";
 import { retrieve } from "../src/rag/retrieve.js";
 
 const app = createApp();
@@ -70,6 +70,21 @@ describe("upload and ingestion", () => {
     const doc = list.body.documents.find((d: any) => d.id === docId);
     expect(doc.versions[0].status).toBe("ready");
     expect(doc.versions[0].pageCount).toBe(2);
+  });
+
+  it("fails a document clearly when its file was lost in a restart mid-processing", async () => {
+    // Free hosts wipe local files on restart; on boot the queue resumes and must not hang.
+    const res = await bob.agent.post("/api/documents").set(H).attach("file", fixture("two-column.pdf"));
+    await idle();
+    const v = (await pool.query("SELECT storage_path FROM document_versions WHERE id=$1", [res.body.versionId])).rows[0];
+    fs.rmSync(v.storage_path);
+    await pool.query("UPDATE document_versions SET status='processing' WHERE id=$1", [res.body.versionId]);
+    await resumePending();
+    await idle();
+    const after = (await pool.query("SELECT status, error FROM document_versions WHERE id=$1", [res.body.versionId])).rows[0];
+    expect(after.status).toBe("failed");
+    expect(after.error).toMatch(/restarted/);
+    await bob.agent.delete(`/api/documents/${res.body.documentId}`).set(H);
   });
 
   it("rejects unsupported files", async () => {

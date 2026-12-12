@@ -30,6 +30,7 @@ ENV NODE_ENV=production \
     DATA_DIR=/data \
     UPLOAD_DIR=/data/uploads \
     COOKIE_SECURE=true \
+    EMBED_THREADS=1 \
     PORT=10000
 WORKDIR /app
 COPY --from=api-build /app/node_modules ./api/node_modules

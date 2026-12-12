@@ -56,6 +56,7 @@ async function drain(): Promise<void> {
 }
 
 function friendlyError(message: string): string {
+  if (/ENOENT/.test(message)) return "The server restarted before this file finished processing. Upload it again.";
   if (/password/i.test(message)) return "This PDF is password-protected. Remove the password and upload it again.";
   if (/Invalid PDF|InvalidPDF|bad XRef/i.test(message)) return "This file looks damaged and couldn't be read.";
   return "Processing failed. Try uploading the file again.";
