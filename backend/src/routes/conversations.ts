@@ -1,13 +1,13 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
-import Anthropic from "@anthropic-ai/sdk";
 import { config } from "../config.js";
 import { pool } from "../db/pool.js";
 import { requireAuth, userIdOf, type AuthedRequest } from "../auth.js";
 import { retrieve } from "../rag/retrieve.js";
 import { standaloneQuery, streamAnswer, type HistoryTurn } from "../rag/answer.js";
 import { checkAnswer, NOT_FOUND_MARKER } from "../rag/citations.js";
+import { LlmError } from "../rag/llm/index.js";
 
 export const conversationsRouter = Router();
 conversationsRouter.use(requireAuth);
@@ -176,10 +176,11 @@ conversationsRouter.post("/:id/messages", chatLimiter, async (req, res) => {
     if (abort.signal.aborted) return void res.end();
     console.error("chat failed", err);
     let error = "Something went wrong while answering. Please try again.";
-    if (err instanceof Anthropic.AuthenticationError) error = "The server's AI key is missing or invalid. Ask the administrator to set ANTHROPIC_API_KEY.";
-    else if (err instanceof Anthropic.RateLimitError) error = "The AI service is busy right now. Please try again in a minute.";
-    else if (err instanceof Anthropic.APIConnectionError) error = "Couldn't reach the AI service. Please try again.";
-    else if (err instanceof Error && /api key|apiKey|authentication/i.test(err.message)) error = "The server's AI key is missing or invalid. Ask the administrator to set ANTHROPIC_API_KEY.";
+    if (err instanceof LlmError) {
+      if (err.kind === "auth") error = "The server's AI key is missing or invalid. Ask the administrator to check the API key in .env.";
+      else if (err.kind === "rate_limit") error = "The AI service's rate limit was reached (the free tier allows only a few requests per minute). Please wait a minute and try again.";
+      else if (err.kind === "unavailable") error = "Couldn't reach the AI service. Please try again.";
+    }
     const msg = await store(error, "error").catch(() => null);
     send("error", { error, message: msg });
     res.end();

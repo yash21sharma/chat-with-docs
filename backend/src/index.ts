@@ -3,6 +3,7 @@ import { migrate } from "./db/migrate.js";
 import { createApp } from "./app.js";
 import { resumePending } from "./ingest/worker.js";
 import { warmUp } from "./rag/embed.js";
+import { llmConfigured } from "./rag/llm/index.js";
 
 async function main() {
   for (let attempt = 1; ; attempt++) {
@@ -15,7 +16,7 @@ async function main() {
       await new Promise((r) => setTimeout(r, 2000));
     }
   }
-  if (!process.env.ANTHROPIC_API_KEY) console.warn("WARNING: ANTHROPIC_API_KEY is not set; chat answers will fail until it is.");
+  if (!llmConfigured()) console.warn(`WARNING: no API key for LLM provider "${config.llmProvider}"; chat answers will fail until it is set.`);
   await warmUp();
   await resumePending();
   createApp().listen(config.port, () => console.log(`API listening on :${config.port}`));

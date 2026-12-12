@@ -1,13 +1,6 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { config } from "../config.js";
 import { NOT_FOUND_MARKER } from "./citations.js";
+import { getLlm } from "./llm/index.js";
 import type { RetrievedChunk } from "./retrieve.js";
-
-let client: Anthropic | null = null;
-function getClient(): Anthropic {
-  if (!client) client = new Anthropic(); // reads ANTHROPIC_API_KEY from the environment
-  return client;
-}
 
 export const SYSTEM_PROMPT = `You answer questions about the user's own documents. The user makes real decisions based on your answers: a wrong answer is worse than no answer.
 
@@ -53,15 +46,14 @@ export async function standaloneQuery(question: string, history: HistoryTurn[]):
     .slice(-6)
     .map((t) => `${t.role === "user" ? "User" : "Assistant"}: ${t.content.slice(0, 1500)}`)
     .join("\n");
-  const res = await getClient().messages.create({
-    model: config.anthropicModel,
-    max_tokens: 1000,
-    output_config: { effort: "low" },
+  const res = await getLlm().generate({
+    maxTokens: 1024, // thinking models count reasoning tokens against this
+    effort: "low",
     system:
       "Rewrite the user's latest question as one standalone search query that can be understood without the conversation. Resolve pronouns and references using the conversation. Output only the query, nothing else. If it is already standalone, output it unchanged.",
     messages: [{ role: "user", content: `<conversation>\n${transcript}\n</conversation>\n<latest_question>${question}</latest_question>` }],
   });
-  const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
+  const text = res.text.trim();
   return text && text.length < 500 ? text : question;
 }
 
@@ -81,25 +73,15 @@ export async function streamAnswer(
   onDelta: (text: string) => void,
   signal?: AbortSignal,
 ): Promise<AnswerResult> {
-  const messages: Anthropic.Beta.BetaMessageParam[] = [
-    ...history.slice(-6).map((t) => ({ role: t.role, content: t.content })),
-    { role: "user", content: `${formatSources(sources)}\n\n<question>${question}</question>` },
-  ];
-  const stream = getClient().beta.messages.stream(
-    {
-      model: config.anthropicModel,
-      max_tokens: 8000,
-      output_config: { effort: "medium" },
-      system: SYSTEM_PROMPT,
-      messages,
-      // If the model declines on a safety classifier, let the API retry on its default fallback model.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-    },
-    { signal },
-  );
-  stream.on("text", (delta) => onDelta(delta));
-  const final = await stream.finalMessage();
-  const text = final.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
-  return { text, refused: final.stop_reason === "refusal" };
+  return getLlm().generate({
+    system: SYSTEM_PROMPT,
+    maxTokens: 8192,
+    effort: "normal",
+    messages: [
+      ...history.slice(-6),
+      { role: "user", content: `${formatSources(sources)}\n\n<question>${question}</question>` },
+    ],
+    onDelta,
+    signal,
+  });
 }

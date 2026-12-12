@@ -18,6 +18,10 @@ export const config = {
   cookieSecure: process.env.COOKIE_SECURE === "true",
   uploadDir: path.resolve(process.env.UPLOAD_DIR ?? "./data/uploads"),
   maxUploadBytes: Number(process.env.MAX_UPLOAD_MB ?? 25) * 1024 * 1024,
+  /** "gemini" (default, has a free tier) or "anthropic". */
+  llmProvider: (process.env.LLM_PROVIDER ?? "gemini").toLowerCase() as "gemini" | "anthropic",
+  geminiApiKey: process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY ?? "",
+  geminiModel: process.env.GEMINI_MODEL ?? "gemini-flash-latest",
   anthropicModel: process.env.ANTHROPIC_MODEL ?? "claude-opus-5-5",
   embeddingModel: process.env.EMBEDDING_MODEL ?? "Xenova/bge-small-en-v1.5",
   embeddingDim: 384,
